@@ -1,6 +1,5 @@
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const { app, BrowserWindow } = require('electron')
-// eslint-disable-next-line @typescript-eslint/no-require-imports
+/* eslint-disable @typescript-eslint/no-require-imports */
+const { app, BrowserWindow, ipcMain, Notification, Menu } = require('electron')
 const path = require('path')
 
 const isDev = process.env.NODE_ENV === 'development'
@@ -29,7 +28,7 @@ async function createWindow() {
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
-      preload: path.join(__dirname, 'preload.js'),
+      preload: path.join(__dirname, 'preload.cjs'),
     },
   })
 
@@ -41,7 +40,65 @@ async function createWindow() {
   }
 }
 
-app.whenReady().then(createWindow)
+// 响应 'get-app-version'
+ipcMain.handle('get-app-version', () => {
+  console.log('Main process received: get-app-version')
+  return app.getVersion() // 返回应用版本
+})
+
+// 响应 'notify'
+ipcMain.on('notify', (event, message) => {
+  // 修复中文乱码问题
+  console.log('Main process received notification:', message)
+  // 在操作系统中显示一个通知
+  new Notification({
+    title: '通知',
+    body: message,
+  }).show()
+})
+
+// 示例：从主进程主动发送消息 (例如，当用户点击了顶层菜单)
+// (这是一个假设的函数，您可以在菜单项的 'click' 事件中调用它)
+function sendMenuActionToRenderer() {
+  // 查找所有窗口并发送
+  BrowserWindow.getAllWindows().forEach((win) => {
+    win.webContents.send('menu-action', 'User clicked "About"')
+  })
+}
+
+const menuTemplate = [
+  {
+    label: '我的应用',
+    submenu: [{ label: '退出', role: 'quit' }],
+  },
+  {
+    label: '帮助',
+    submenu: [
+      {
+        label: '关于',
+        // 3. 这就是关键：在 click 事件中调用您的函数
+        click: () => {
+          console.log('用户点击了 "关于" 菜单')
+          // 调用函数，发送消息到 Vue 页面
+          sendMenuActionToRenderer('User clicked "About"')
+        },
+      },
+      {
+        label: '发送测试消息',
+        click: () => {
+          sendMenuActionToRenderer('This is a test message!')
+        },
+      },
+    ],
+  },
+]
+
+app.whenReady().then(() => {
+  createWindow() // 创建您的窗口
+
+  const menu = Menu.buildFromTemplate(menuTemplate)
+  Menu.setApplicationMenu(menu)
+})
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
