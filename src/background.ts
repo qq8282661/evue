@@ -1,7 +1,8 @@
-/* eslint-disable @typescript-eslint/no-require-imports */
-const { app, BrowserWindow, ipcMain, Notification, Menu } = require('electron')
-const path = require('path')
+import { app, BrowserWindow, ipcMain, Notification, Menu } from 'electron'
+import path from 'path'
+import { fileURLToPath } from 'url'
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const isDev = process.env.NODE_ENV === 'development'
 
 // 热重载
@@ -28,7 +29,7 @@ async function createWindow() {
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
-      preload: path.join(__dirname, 'preload.cjs'),
+      preload: path.join(__dirname, 'preload.mjs'),
     },
   })
 
@@ -59,14 +60,14 @@ ipcMain.on('notify', (event, message) => {
 
 // 示例：从主进程主动发送消息 (例如，当用户点击了顶层菜单)
 // (这是一个假设的函数，您可以在菜单项的 'click' 事件中调用它)
-function sendMenuActionToRenderer() {
+function sendMenuActionToRenderer(message: string) {
   // 查找所有窗口并发送
   BrowserWindow.getAllWindows().forEach((win) => {
-    win.webContents.send('menu-action', 'User clicked "About"')
+    win.webContents.send('menu-action', message)
   })
 }
 
-const menuTemplate = [
+const menuTemplate: Electron.MenuItemConstructorOptions[] = [
   {
     label: '我的应用',
     submenu: [{ label: '退出', role: 'quit' }],

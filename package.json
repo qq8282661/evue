@@ -13,7 +13,7 @@
     "format": "prettier --write src/",
     "type-check": "vue-tsc --build"
   },
-  "main": "src/background.cjs",
+  "main": "dist-electron/background.js",
   "dependencies": {
     "autoprefixer": "^10",
     "pinia": "^3.0.3",

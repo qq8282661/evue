@@ -1,6 +1,4 @@
-/* eslint-disable @typescript-eslint/no-require-imports */
-
-const { contextBridge, ipcRenderer } = require('electron')
+import { contextBridge, ipcRenderer } from 'electron'
 
 console.log('Preload script loaded!') // 启动时在开发者工具中检查是否看到这个
 
@@ -23,7 +21,7 @@ contextBridge.exposeInMainWorld(
      * 示例：发送一个通知
      * 这是一个 "send" 示例，单向发送
      */
-    sendNotification: (message) => {
+    sendNotification: (message: string) => {
       ipcRenderer.send('notify', message)
     },
 
@@ -33,10 +31,10 @@ contextBridge.exposeInMainWorld(
      * 示例：监听主进程发来的消息
      * (比如主菜单的点击事件)
      */
-    onMenuClick: (callback) => {
+    onMenuClick: (callback: (message: string) => void) => {
       // 我们安全地包装 ipcRenderer.on，只暴露我们想要的
       // 移除事件监听器以避免内存泄漏
-      const listener = (...args) => callback(...args)
+      const listener = (_event: Electron.IpcRendererEvent, message: string) => callback(message)
       ipcRenderer.on('menu-action', listener)
 
       // 返回一个 "取消订阅" 函数，以便 Vue 组件销毁时调用
